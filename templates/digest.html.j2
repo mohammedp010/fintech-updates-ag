@@ -1,0 +1,138 @@
+{#-
+  Email HTML, not web HTML. Constraints that drive every choice here:
+    * Gmail strips <style> blocks -> premailer inlines everything at build time.
+    * Images are blocked by default -> zero images, zero icons, text only.
+    * Dark mode inverts unspecified colours unpredictably -> every colour is explicit.
+    * Read on a phone at 7am -> single column, 16px body, large tap targets.
+-#}
+<div style="margin:0;padding:0;background-color:#f4f4f2;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       style="background-color:#f4f4f2;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       style="max-width:640px;background-color:#ffffff;border:1px solid #e3e3df;border-radius:6px;">
+
+  <!-- header -->
+  <tr><td style="padding:28px 32px 8px 32px;">
+    <div style="font:600 11px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+                letter-spacing:0.09em;text-transform:uppercase;color:#8a8a80;">
+      Fintech Intelligence &middot; {{ digest.window_end | ist('%A, %d %B %Y') }}
+    </div>
+    <div style="font:700 25px/1.25 Georgia,'Times New Roman',serif;color:#16160f;padding-top:8px;">
+      {{ headline }}
+    </div>
+    <div style="font:400 14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+                color:#63635a;padding-top:7px;">
+      {{ subhead }}
+    </div>
+  </td></tr>
+
+  {%- if digest.catching_up %}
+  <tr><td style="padding:12px 32px 0 32px;">
+    <div style="background:#fdf6e3;border-left:3px solid #d0a215;padding:10px 14px;
+                font:400 13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#6b5610;">
+      Catching up after a gap in delivery &mdash; this covers
+      {{ digest.window_start | ist('%d %b, %H:%M') }} to {{ digest.window_end | ist('%d %b, %H:%M') }}.
+    </div>
+  </td></tr>
+  {%- endif %}
+
+  <tr><td style="padding:20px 32px 0 32px;"><hr style="border:0;border-top:1px solid #ebebe6;margin:0;"></td></tr>
+
+  {#- lead stories -#}
+  {% for story in digest.stories %}
+  <tr><td style="padding:22px 32px 0 32px;">
+    <div style="font:600 10px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+                letter-spacing:0.08em;text-transform:uppercase;color:#9a3412;padding-bottom:6px;">
+      {{ story.classification.category | label }}{% if story.classification.materiality >= 5 %}
+        &nbsp;&middot;&nbsp;<span style="color:#b91c1c;">High priority</span>{% endif %}
+    </div>
+
+    <div style="font:700 18px/1.35 Georgia,'Times New Roman',serif;color:#16160f;">
+      <a href="{{ story.url }}" style="color:#16160f;text-decoration:none;">{{ story.title }}</a>
+    </div>
+
+    <div style="font:400 12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+                color:#8a8a80;padding-top:5px;">
+      {{ story.publication }} &middot; {{ story.cluster.canonical.published_at | ist('%H:%M') }} IST
+      {%- if story.cluster.outlet_count > 1 %} &middot; also in {{ story.cluster.outlet_count - 1 }}
+        other outlet{{ 's' if story.cluster.outlet_count > 2 }}{% endif %}
+      {%- if story.cluster.canonical.paywalled %} &middot; paywalled{% endif %}
+    </div>
+
+    <div style="font:400 15px/1.62 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+                color:#33332c;padding-top:10px;">
+      {{ story.synopsis }}
+    </div>
+
+    {%- if story.why_it_matters %}
+    <div style="font:400 15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+                color:#16160f;padding-top:9px;border-left:3px solid #d6d6ce;padding-left:12px;">
+      <strong style="font-weight:600;">Why it matters:</strong> {{ story.why_it_matters }}
+    </div>
+    {%- endif %}
+
+    <div style="padding-top:11px;font:400 13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+      <a href="{{ story.url }}" style="color:#1d4ed8;text-decoration:none;font-weight:500;">
+        Read at {{ story.publication }} &rsaquo;</a>
+      {%- if story.cluster.canonical.via_aggregator %}
+      <span style="color:#a8a89c;">(via Google News)</span>{% endif %}
+      <span style="color:#d6d6ce;">&nbsp;|&nbsp;</span>
+      <a href="{{ story | feedback('up') }}" style="color:#8a8a80;text-decoration:none;">More like this</a>
+      <span style="color:#d6d6ce;">&middot;</span>
+      <a href="{{ story | feedback('down') }}" style="color:#8a8a80;text-decoration:none;">Less like this</a>
+    </div>
+  </td></tr>
+  {% if not loop.last %}
+  <tr><td style="padding:20px 32px 0 32px;"><hr style="border:0;border-top:1px solid #f0f0eb;margin:0;"></td></tr>
+  {% endif %}
+  {% endfor %}
+
+  {#- quiet day -#}
+  {% if not digest.stories %}
+  <tr><td style="padding:24px 32px 4px 32px;">
+    <div style="font:400 15px/1.62 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#33332c;">
+      {{ quiet_message }}
+    </div>
+  </td></tr>
+  {% endif %}
+
+  {#- also noted -#}
+  {% if digest.also_noted %}
+  <tr><td style="padding:26px 32px 0 32px;">
+    <hr style="border:0;border-top:1px solid #ebebe6;margin:0 0 18px 0;">
+    <div style="font:600 11px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+                letter-spacing:0.09em;text-transform:uppercase;color:#8a8a80;padding-bottom:10px;">
+      Also noted
+    </div>
+    {% for story in digest.also_noted %}
+    <div style="font:400 14px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+                color:#4a4a42;padding-bottom:8px;">
+      <a href="{{ story.url }}" style="color:#33332c;text-decoration:none;">{{ story.title }}</a>
+      <span style="color:#9a9a90;">&mdash; {{ story.publication }}</span>
+    </div>
+    {% endfor %}
+  </td></tr>
+  {% endif %}
+
+  {#- footer: operational honesty lives here -#}
+  <tr><td style="padding:26px 32px 30px 32px;">
+    <hr style="border:0;border-top:1px solid #ebebe6;margin:0 0 14px 0;">
+    <div style="font:400 12px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#9a9a90;">
+      Scanned {{ digest.stats.get('fetched', 0) }} items from
+      {{ digest.sources_ok }} of {{ digest.sources_total }} sources
+      &middot; {{ digest.window_start | ist('%d %b %H:%M') }}&ndash;{{ digest.window_end | ist('%d %b %H:%M') }} IST
+      {%- if digest.has_outage %}
+      <br><span style="color:#b45309;">{{ digest.sources_total - digest.sources_ok }}
+        source{{ 's' if digest.sources_total - digest.sources_ok > 1 }} unavailable this morning
+        ({{ failed_sources }}) &mdash; coverage may be incomplete.</span>
+      {%- endif %}
+      {%- if digest.learning_note %}
+      <br><span style="color:#6b7280;">{{ digest.learning_note }}</span>
+      {%- endif %}
+    </div>
+  </td></tr>
+
+</table>
+</td></tr></table>
+</div>

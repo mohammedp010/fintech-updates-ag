@@ -1,0 +1,73 @@
+# Entities the agent monitors. `aliases` matter more than you'd think: Indian outlets
+# switch between the legal name, the ticker, and a colloquial short form in the same story.
+# Every alias is matched case-insensitively on word boundaries.
+
+banks:
+  - name: HDFC Bank
+    aliases: [HDFC Bank, HDFCBANK, HDB, "Housing Development Finance Corporation Bank"]
+  - name: ICICI Bank
+    aliases: [ICICI Bank, ICICIBANK, IBN]
+  - name: State Bank of India
+    aliases: [State Bank of India, SBI, SBIN, "State Bank"]
+  - name: Axis Bank
+    aliases: [Axis Bank, AXISBANK]
+  - name: Kotak Mahindra Bank
+    aliases: [Kotak Mahindra Bank, Kotak Bank, KOTAKBANK, "Kotak Mahindra"]
+  - name: IndusInd Bank
+    aliases: [IndusInd Bank, INDUSINDBK, IndusInd]
+  - name: Bandhan Bank
+    aliases: [Bandhan Bank, BANDHANBNK]
+  - name: IDFC First Bank
+    aliases: [IDFC First Bank, IDFCFIRSTB, "IDFC FIRST"]
+  - name: AU Small Finance Bank
+    aliases: [AU Small Finance Bank, AUBANK, "AU SFB"]
+  - name: Yes Bank
+    aliases: [Yes Bank, YESBANK]
+  - name: Punjab National Bank
+    aliases: [Punjab National Bank, PNB]
+  - name: Bank of Baroda
+    aliases: [Bank of Baroda, BANKBARODA, BoB]
+  - name: Canara Bank
+    aliases: [Canara Bank, CANBK]
+  - name: Union Bank of India
+    aliases: [Union Bank of India, UNIONBANK]
+  - name: Federal Bank
+    aliases: [Federal Bank, FEDERALBNK]
+
+asset_managers:
+  - name: SBI Mutual Fund
+    aliases: [SBI Mutual Fund, SBI MF, "SBI Funds Management"]
+  - name: ICICI Prudential AMC
+    aliases: [ICICI Prudential AMC, "ICICI Prudential Mutual Fund", "ICICI Pru AMC", "ICICI Pru MF"]
+  - name: HDFC AMC
+    aliases: [HDFC AMC, "HDFC Asset Management", "HDFC Mutual Fund", HDFCAMC]
+  - name: Nippon India Mutual Fund
+    aliases: [Nippon India Mutual Fund, "Nippon Life India Asset Management", "Nippon India MF", NAM-INDIA]
+  - name: Aditya Birla Sun Life AMC
+    aliases: [Aditya Birla Sun Life AMC, "Aditya Birla Sun Life Mutual Fund", "ABSL AMC", ABSLAMC]
+  - name: Kotak Mahindra AMC
+    aliases: [Kotak Mahindra AMC, "Kotak Mutual Fund", "Kotak Mahindra Mutual Fund"]
+  - name: Axis AMC
+    aliases: [Axis AMC, "Axis Mutual Fund", "Axis Asset Management"]
+  - name: UTI AMC
+    aliases: [UTI AMC, "UTI Mutual Fund", "UTI Asset Management", UTIAMC]
+  - name: Mirae Asset
+    aliases: [Mirae Asset, "Mirae Asset Mutual Fund", "Mirae Asset Investment Managers"]
+  - name: DSP Mutual Fund
+    aliases: [DSP Mutual Fund, "DSP Investment Managers", "DSP AMC"]
+  - name: Quant Mutual Fund
+    aliases: [Quant Mutual Fund, "Quant Money Managers"]
+  - name: Edelweiss AMC
+    aliases: [Edelweiss AMC, "Edelweiss Mutual Fund"]
+
+# Regulators and industry bodies. Not "monitored entities" in the watchlist sense, but a story
+# naming one of these plus a sector term is in scope even without a named bank.
+institutions:
+  - name: Reserve Bank of India
+    aliases: [Reserve Bank of India, RBI, "central bank"]
+  - name: SEBI
+    aliases: [SEBI, "Securities and Exchange Board of India"]
+  - name: AMFI
+    aliases: [AMFI, "Association of Mutual Funds in India"]
+  - name: NPCI
+    aliases: [NPCI, "National Payments Corporation of India"]

@@ -1,0 +1,94 @@
+# Every feed below was probed live on 2026-08-25 and returned parseable items.
+# tier drives the ranking prior AND which source wins when a story appears in several outlets:
+#   1 = regulator / primary source   2 = national business daily   3 = search aggregator
+#
+# Dead feeds deliberately NOT included (verified returning 0 items or stale):
+#   moneycontrol.com/rss/*                          -> latest item Apr 2024
+#   bfsi.economictimes.indiatimes.com/rss/banking   -> 0 items
+#   financialexpress.com/about/banking-finance/feed -> 0 items
+#   reuters.com/finance/rss                         -> HTTP 401
+
+feeds:
+  - id: rbi_press
+    name: Reserve Bank of India
+    url: https://www.rbi.org.in/pressreleases_rss.xml
+    tier: 1
+    timeout: 20
+    enabled: true
+  - id: rbi_notifications
+    name: Reserve Bank of India
+    url: https://www.rbi.org.in/notifications_rss.xml
+    tier: 1
+    timeout: 20
+    enabled: true
+  - id: sebi
+    name: SEBI
+    url: https://www.sebi.gov.in/sebirss.xml
+    tier: 1
+    timeout: 20
+    enabled: true
+  - id: et_banking
+    name: Economic Times
+    url: https://economictimes.indiatimes.com/industry/banking/finance/rssfeeds/13358259.cms
+    tier: 2
+    timeout: 15
+    enabled: true
+  - id: et_bfsi
+    name: ET BFSI
+    url: https://bfsi.economictimes.indiatimes.com/rss/topstories
+    tier: 2
+    timeout: 15
+    enabled: true
+  - id: bs_finance
+    name: Business Standard
+    url: https://www.business-standard.com/rss/finance-103.rss
+    tier: 2
+    timeout: 15
+    enabled: true
+  - id: bs_companies
+    name: Business Standard
+    url: https://www.business-standard.com/rss/companies-101.rss
+    tier: 2
+    timeout: 15
+    enabled: true
+  - id: mint_companies
+    name: Mint
+    url: https://www.livemint.com/rss/companies
+    tier: 2
+    timeout: 15
+    enabled: true
+  - id: mint_markets
+    name: Mint
+    url: https://www.livemint.com/rss/markets
+    tier: 2
+    timeout: 15
+    enabled: true
+  - id: hbl_banking
+    name: The Hindu BusinessLine
+    url: https://www.thehindubusinessline.com/money-and-banking/feeder/default.rss
+    tier: 2
+    timeout: 15
+    enabled: true
+  - id: cnbctv18_finance
+    name: CNBC-TV18
+    url: https://www.cnbctv18.com/commonfeeds/v1/cne/rss/finance.xml
+    tier: 2
+    timeout: 15
+    enabled: true
+  - id: fortune_india
+    name: Fortune India
+    url: https://www.fortuneindia.com/feed
+    tier: 2
+    timeout: 15
+    enabled: true
+
+# Entity-targeted search. One query per watchlist entity, `when:1d` confirmed returning
+# same-day items. Capped because 31 entities x 1 request is enough latency already.
+search:
+  enabled: true
+  provider: google_news_rss
+  template: "https://news.google.com/rss/search?q=%22{query}%22+when:{window}&hl=en-IN&gl=IN&ceid=IN:en"
+  window: 1d
+  max_entities: 20        # highest-weighted entities only, weights are learned
+  timeout: 15
+  tier: 3

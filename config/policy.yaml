@@ -1,0 +1,191 @@
+# Editorial policy. Kept in config, not in prompts, so the rules a reviewer wants to argue
+# with are all in one readable place.
+
+window:
+  # The brief says "last 24 hours". We window from the last successful run's watermark
+  # instead, so an outage doesn't silently drop a day of news. Capped so a long outage
+  # doesn't produce a 200-story catch-up email.
+  nominal_hours: 24
+  max_catchup_hours: 72
+
+digest:
+  max_stories: 6           # a busy executive reads six things, not sixteen
+  max_also_noted: 5        # one-liners below the fold
+  max_per_entity: 2        # diversity: one bank can't take every slot
+  min_score: 0.35          # below this it isn't worth their attention
+  timezone: Asia/Kolkata
+  send_hour: 9
+  send_minute: 0
+
+# --- Exclusions from the brief -------------------------------------------------------
+# These run as a cheap deterministic prefilter BEFORE any LLM call: ~70% of items die here,
+# which keeps latency and token spend down and makes the brief's rules auditable.
+#
+# CRITICAL: these patterns gate a *cheap* pass only. An item matching a price pattern is
+# not dropped outright -- it is flagged and sent to the classifier, which judges whether the
+# price move is the STORY or merely the CONTEXT. "HDFC Bank shares fall 4% after CEO resigns"
+# must survive; "HDFC Bank shares fall 4%" must not. See prompts/classify.md.
+exclude:
+  price_movement:
+    hard: false            # flag, don't kill -- let the classifier decide
+    patterns:
+      - '\bshares? (rose|fell|rise|fall|gain|drop|slump|surge|jump|tank|plunge)\b'
+      # Same verb set as the `shares` rule above -- an outlet writes "stock jumps 6%"
+      # exactly as often as "shares jump 6%", and only one of them was covered.
+      - '\bstock (price|rose|fell|gains?|falls?|jumps?|surges?|soars?|slides?|slumps?|tanks?|plunges?|rallies|zooms?|climbs?|sinks?)\b'
+      - '\b\d+(\.\d+)?% (up|down|higher|lower|gain|fall)\b'
+      - '\b52[- ]week (high|low)\b'
+      - '\bmarket cap (rose|fell|crosses|hits)\b'
+      - '\b(hits?|touch(es)?) (record|all[- ]time) (high|low)\b'
+      - '\btarget price\b'
+      - '\b(buy|sell|hold|accumulate) rating\b'
+      - '\bbrokerage (view|call)\b'
+      - '\b(upper|lower) circuit\b'
+      - '\bmulti[- ]?bagger\b'
+      - '\bshares? (in focus|to buy|jump|zoom|rally|crash)\b'
+      - '\b(small|mid|large)[- ]cap stock\b'
+      - '\bstock (split|bonus issue|buyback record date)\b'
+
+  general_market:
+    hard: true             # index/market-wrap copy is never the story
+    patterns:
+      - '\b(sensex|nifty|bank nifty|gift nifty)\b'
+      - '\bmarket (wrap|round[- ]?up|close|closing bell|opening bell)\b'
+      - '\b(bulls?|bears?) (take|grip|charge)\b'
+      - '\bstocks? to (watch|buy)\b'
+      - '\btop (gainers|losers)\b'
+      - '\bintraday\b'
+      - '\btechnical (view|analysis|outlook)\b'
+      - '\b(rupee|bond yields?) (rises?|falls?|ends?|closes?)\b'
+
+  conference:
+    hard: true
+    patterns:
+      - '\b(summit|conclave|symposium|expo|webinar|roadshow)\b'
+      - '\bconference (call|coverage)?\b'
+      # Deliberately not a bare `awards?`: "RBI awards payment licence to X" is real
+      # news. Award *coverage* always names either the ceremony or the winning.
+      - '\b(awards?|felicitation) (ceremony|night|gala|function)\b'
+      - '\b(wins?|won|bags?|receives?|named|honoured|honored|felicitated) .{0,60}\bawards?\b'
+      - '\bat the .{0,50}\bawards?\b'
+      - '\bspeaking at\b'
+      - '\bkeynote\b'
+      - '\bfireside chat\b'
+      - '\bpanel discussion\b'
+
+  promotional:
+    hard: true
+    patterns:
+      - '\b(sponsored|advertorial|partner content|brand (post|connect))\b'
+      - '\bpress release\b'
+      - '\bhereby announces\b'
+      - '\bis pleased to announce\b'
+      - '\b(quarterly|annual) update \|'      # consultancy marketing, seen live in Google News
+    domains:
+      # Syndication scrapers -- they republish other outlets' copy under their own name,
+      # so the publication credit the brief requires would be wrong. Observed live in the
+      # Google News tier.
+      - scanx.trade
+      - whalesbook.com
+      - stocktitan.net
+      - prnewswire.com
+      - businesswire.com
+      - globenewswire.com
+      - newsvoir.com
+      - businesswireindia.com
+      - alvarezandmarsal.com
+      - medium.com
+      # Observed live on 25 Aug 2026: took two of five "also noted" slots with rewrites
+      # of ICICI and HDFC bond stories already carried by the originating outlets.
+      - propnewstime.com
+
+  # Service journalism: real traffic in Indian financial media, zero value to an executive
+  # who runs a bank. "Will banks be closed on Wednesday" is not intelligence.
+  service_journalism:
+    hard: true
+    patterns:
+      - '\bbank holidays?\b'
+      - '\bwill banks (be closed|remain open|stay open)\b'
+      - '\bbanks (closed|open) (on|today|tomorrow)\b'
+      - '\bholiday list\b'
+      - '\bstep[- ]by[- ]step\b'
+      - '\bhow to (open|apply|link|check|transfer|close|download|update)\b'
+      - '\b(explained|explainer):'
+      - '\bthings? (you should|to) know\b'
+      - '\bhoroscope|astrolog'
+
+  # Routine operational disclosures. Machine-generated, daily, and never actionable.
+  routine_operational:
+    hard: true
+    patterns:
+      - '\bmoney market operations as on\b'
+      - '\bdaily (liquidity|money market) (position|operations)\b'
+      - '\breference rate as on\b'
+      - '\b(auction|issuance) (result|calendar) of (treasury bills|government stock)\b'
+      - '\bresult of.{0,30}(yield|price) based auction\b'
+
+# --- What we actively want ----------------------------------------------------------
+# Category weights feed ranking and are tuned by the learning loop over time.
+categories:
+  regulatory:      {weight: 1.30, label: "Regulatory"}
+  enforcement:     {weight: 1.30, label: "Enforcement"}
+  ma:              {weight: 1.25, label: "M&A"}
+  leadership:      {weight: 1.20, label: "Leadership"}
+  credit_quality:  {weight: 1.15, label: "Credit quality"}
+  capital:         {weight: 1.10, label: "Capital & funding"}
+  results:         {weight: 1.00, label: "Results"}
+  product:         {weight: 0.95, label: "Product & strategy"}
+  technology:      {weight: 0.90, label: "Technology"}
+  people:          {weight: 0.85, label: "People"}
+  other:           {weight: 0.70, label: "Other"}
+
+ranking:
+  # Google News surfaces the story but not always the outlet: an entity search returns
+  # scraper sites alongside the FT. Anything arriving via the aggregator from a domain we
+  # don't recognise is discounted rather than dropped -- sometimes the scraper is the only
+  # carrier of a real story, it just shouldn't outrank a masthead.
+  unknown_aggregator_factor: 0.6
+  reputable_domains:
+    - economictimes.indiatimes.com
+    - bfsi.economictimes.indiatimes.com
+    - livemint.com
+    - business-standard.com
+    - thehindubusinessline.com
+    - thehindu.com
+    - cnbctv18.com
+    - moneycontrol.com
+    - financialexpress.com
+    - fortuneindia.com
+    - indianexpress.com
+    - reuters.com
+    - bloomberg.com
+    - ft.com
+    - wsj.com
+    - ndtvprofit.com
+    - businesstoday.in
+    - timesofindia.indiatimes.com
+    - rbi.org.in
+    - sebi.gov.in
+    - amfiindia.com
+    - npci.org.in
+  # score = materiality_norm * entity_weight * source_score * category_weight * freshness
+  freshness_half_life_hours: 18
+  source_prior_alpha: 3.0    # Beta-Bernoulli shrinkage: a source needs real feedback to move
+  source_prior_beta: 1.0
+
+breaking:
+  enabled: true
+  min_materiality: 5
+  max_per_day: 2
+  suppress_minutes_around_digest: 90
+  check_interval_minutes: 30
+
+dedupe:
+  title_similarity: 88       # rapidfuzz token_set_ratio threshold
+  cluster_window_hours: 48
+
+resilience:
+  circuit_breaker_failures: 3
+  circuit_breaker_cooldown_hours: 6
+  llm_max_retries: 2
+  deadman_check_hour: 10     # if no digest by 10:00 IST, send degraded fallback

@@ -1,0 +1,115 @@
+# The scheduler in src/agent/scheduler.py is the calendar-aware path; it needs a machine
+# that is awake. This is the path that survives the laptop being shut: GitHub's cron
+# fires whether or not anyone is home. The two are not redundant -- if the local one
+# ran, `--send` is idempotent on digest_id and this job is a no-op send.
+name: daily digest
+
+on:
+  schedule:
+    # 03:30 UTC = 09:00 IST. GitHub cron has no timezone, and it fires late under load,
+    # so the dead-man's switch below is the actual guarantee, not this line.
+    - cron: "30 3 * * *"
+    # 04:35 UTC = 10:05 IST -- the watchdog. Sends a degraded digest if the 09:00 one
+    # never landed, for any reason including this workflow itself failing.
+    - cron: "35 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "compose but do not send"
+        type: boolean
+        default: true
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # State is the whole learning loop -- seen-set, watermark, source scores, entity
+      # weights. A stateless runner would re-send yesterday's news every morning and
+      # never get smarter, so the DB is restored before the run and saved after.
+      - name: restore state
+        uses: actions/cache@v4
+        with:
+          path: data/
+          key: agent-state-${{ github.run_id }}
+          restore-keys: agent-state-
+
+      - name: write credentials
+        env:
+          GMAIL_CREDENTIALS: ${{ secrets.GMAIL_CREDENTIALS }}
+          GMAIL_TOKEN: ${{ secrets.GMAIL_TOKEN }}
+        run: |
+          printf '%s' "$GMAIL_CREDENTIALS" > credentials.json
+          printf '%s' "$GMAIL_TOKEN" > token.json
+
+      - name: run
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+          SMTP_HOST: smtp.gmail.com
+          SMTP_PORT: "587"
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          PYTHONPATH: src
+        run: |
+          # 10:05 IST is the watchdog slot; anything else is the morning send.
+          if [ "${{ github.event.schedule }}" = "35 4 * * *" ]; then
+            python -m agent.cli --deadman
+          elif [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m agent.cli --dry-run
+          else
+            python -m agent.cli --send
+          fi
+
+      # The run log is the only forensics available on a runner that is about to be
+      # destroyed. Kept even when the step above failed.
+      - name: keep the run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-log-${{ github.run_id }}
+          path: |
+            data/runs.jsonl
+            samples/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  learn:
+    # Reads the feedback that arrived overnight and updates the weights *before* the
+    # next morning's classify prompt is built. Ordering matters: learning after the
+    # send would leave every digest one day stale on its own feedback.
+    if: github.event.schedule == '30 3 * * *'
+    needs: digest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data/
+          key: agent-state-${{ github.run_id }}
+          restore-keys: agent-state-
+      - env:
+          GMAIL_CREDENTIALS: ${{ secrets.GMAIL_CREDENTIALS }}
+          GMAIL_TOKEN: ${{ secrets.GMAIL_TOKEN }}
+        run: |
+          printf '%s' "$GMAIL_CREDENTIALS" > credentials.json
+          printf '%s' "$GMAIL_TOKEN" > token.json
+      - env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          PYTHONPATH: src
+        run: python -m agent.cli --learn

@@ -1,0 +1,21 @@
+# Secrets. Nothing here is ever committed -- .env.example is the template that is.
+.env
+credentials.json
+token.json
+*.pem
+
+# Runtime state: SQLite stores, checkpoints, run logs, undelivered payloads.
+data/
+learning/proposals.md
+
+# Generated digests. samples/ is a deliverable, so it is tracked; the dated runs
+# that accumulate on every dry run are not.
+samples/digest-2*.html
+samples/digest-2*.txt
+samples/drills/
+
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
